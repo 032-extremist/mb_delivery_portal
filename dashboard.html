@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Maggy Bazaar — Delivery Dashboard</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    .header {
+      background: #1a202c;
+      border-bottom: 1px solid #2d3748;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .header-brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 36px; height: 36px; background: #3bb54a; border-radius: 8px;
+      font-weight: 800; font-size: 1.1rem; color: #fff;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .brand-text { font-weight: 700; font-size: 0.95rem; color: #e2e8f0; }
+    .brand-sub  { font-size: 0.75rem; color: #718096; }
+    #partner-name { font-size: 0.88rem; color: #a0aec0; }
+    .btn-logout {
+      background: transparent; border: 1px solid #2d3748; color: #a0aec0;
+      border-radius: 6px; padding: 7px 14px; font-size: 0.82rem;
+      cursor: pointer; transition: border-color 0.15s, color 0.15s;
+    }
+    .btn-logout:hover { border-color: #e53e3e; color: #fc8181; }
+
+    /* ── Tabs ── */
+    .tabs { display: flex; gap: 4px; padding: 20px 24px 0; }
+    .tab {
+      padding: 9px 20px; border-radius: 8px 8px 0 0; border: none;
+      background: #1a202c; color: #718096; font-size: 0.9rem; font-weight: 600;
+      cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s;
+    }
+    .tab.active { color: #3bb54a; border-bottom-color: #3bb54a; background: #171e2a; }
+
+    /* ── Order list ── */
+    .order-list { padding: 0 24px 40px; display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
+
+    .empty-state {
+      text-align: center; padding: 60px 20px; color: #4a5568;
+    }
+    .empty-state .stamp {
+      font-size: 1.3rem; font-weight: 700; color: #2d3748; margin-bottom: 8px;
+    }
+
+    /* ── Order card ── */
+    .order-card {
+      background: #1a202c; border: 1px solid #2d3748; border-radius: 12px; overflow: hidden;
+    }
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 18px; border-bottom: 1px solid #2d3748;
+    }
+    .order-id { font-size: 0.88rem; color: #718096; }
+    .order-id strong { color: #e2e8f0; }
+    .card-body { padding: 14px 18px; }
+    .meta-row {
+      display: flex; justify-content: space-between; font-size: 0.88rem;
+      padding: 4px 0; color: #a0aec0;
+    }
+    .meta-row span:first-child { color: #718096; min-width: 90px; }
+    .items { margin: 10px 0; border-top: 1px solid #2d3748; padding-top: 10px; }
+    .items div {
+      display: flex; justify-content: space-between; font-size: 0.84rem;
+      color: #a0aec0; padding: 2px 0;
+    }
+    .actions { display: flex; gap: 8px; padding: 12px 18px; border-top: 1px solid #2d3748; flex-wrap: wrap; }
+
+    /* ── Buttons ── */
+    .btn {
+      padding: 9px 18px; border-radius: 7px; border: none;
+      font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: background 0.15s;
+    }
+    .btn-accent   { background: #3bb54a; color: #fff; }
+    .btn-accent:hover { background: #2ea63c; }
+    .btn-danger-ghost {
+      background: transparent; border: 1px solid #e53e3e; color: #fc8181;
+    }
+    .btn-danger-ghost:hover { background: #742a2a; }
+
+    /* ── Status badges ── */
+    .badge {
+      padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .badge-assigned       { background: #2d3748; color: #a0aec0; }
+    .badge-packed         { background: #2a4365; color: #90cdf4; }
+    .badge-out_for_delivery { background: #744210; color: #fbd38d; }
+    .badge-delivered      { background: #1c4532; color: #9ae6b4; }
+    .badge-cancelled      { background: #742a2a; color: #feb2b2; }
+
+    /* ── OTP overlay ── */
+    .otp-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 200; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    .otp-overlay.visible { opacity: 1; pointer-events: all; }
+    .otp-modal {
+      background: #1a202c; border: 1px solid #2d3748; border-radius: 14px;
+      padding: 36px 32px; max-width: 380px; width: 90%; text-align: center;
+    }
+    .otp-modal h2 { font-size: 1.15rem; margin-bottom: 8px; }
+    .otp-modal p  { font-size: 0.88rem; color: #718096; margin-bottom: 24px; line-height: 1.5; }
+    .otp-inputs { display: flex; gap: 10px; justify-content: center; margin-bottom: 20px; }
+    .otp-inputs input {
+      width: 44px; height: 52px; text-align: center;
+      font-size: 1.4rem; font-weight: 700;
+      background: #0f1117; border: 2px solid #2d3748;
+      border-radius: 8px; color: #e2e8f0; outline: none;
+      transition: border-color 0.15s;
+    }
+    .otp-inputs input:focus { border-color: #3bb54a; }
+    .otp-error {
+      color: #fc8181; font-size: 0.85rem; margin-bottom: 14px;
+      display: none;
+    }
+    .otp-error.visible { display: block; }
+    .otp-actions { display: flex; gap: 10px; justify-content: center; }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: #2d3748; color: #e2e8f0; padding: 10px 22px;
+      border-radius: 8px; font-size: 0.9rem; font-weight: 600;
+      opacity: 0; transition: opacity 0.2s, transform 0.2s;
+      pointer-events: none; z-index: 300; white-space: nowrap;
+    }
+    .toast.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.success { background: #1c4532; color: #9ae6b4; }
+    .toast.danger  { background: #742a2a; color: #feb2b2; }
+  </style>
+</head>
+<body>
+
+  <header class="header">
+    <div class="header-brand">
+      <div class="brand-logo">M</div>
+      <div>
+        <div class="brand-text">Maggy Bazaar</div>
+        <div class="brand-sub">Delivery Portal</div>
+      </div>
+    </div>
+    <span id="partner-name"></span>
+    <button class="btn-logout" id="logout-btn">Log Out</button>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="active">Active Orders</button>
+    <button class="tab" data-tab="completed">Completed</button>
+  </div>
+
+  <div class="order-list" id="order-list"></div>
+
+  <!-- OTP Modal -->
+  <div class="otp-overlay" id="otp-overlay">
+    <div class="otp-modal">
+      <h2>Confirm Delivery</h2>
+      <p>Ask the customer for their 6-digit delivery code and enter it below to mark this order as delivered.</p>
+      <div class="otp-inputs" id="otp-inputs">
+        <input type="text" inputmode="numeric" maxlength="1">
+        <input type="text" inputmode="numeric" maxlength="1">
+        <input type="text" inputmode="numeric" maxlength="1">
+        <input type="text" inputmode="numeric" maxlength="1">
+        <input type="text" inputmode="numeric" maxlength="1">
+        <input type="text" inputmode="numeric" maxlength="1">
+      </div>
+      <div class="otp-error" id="otp-error"></div>
+      <div class="otp-actions">
+        <button class="btn btn-danger-ghost" id="otp-cancel">Cancel</button>
+        <button class="btn btn-accent" id="otp-confirm">Confirm Delivery</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script src="js/api.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>

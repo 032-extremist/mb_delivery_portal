@@ -1,0 +1,13 @@
+{
+  "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/api/delivery/:path*",
+      "destination": "https://maggy-delivery-backend.onrender.com/api/delivery/:path*"
+    },
+    {
+      "source": "/api/health",
+      "destination": "https://maggy-delivery-backend.onrender.com/api/health"
+    }
+  ]
+}
